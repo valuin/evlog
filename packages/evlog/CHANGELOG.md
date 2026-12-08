@@ -1,5 +1,21 @@
 # evlog
 
+## 2.39.1
+
+### Patch Changes
+
+- [#1294](https://github.com/evloghq/evlog/pull/1294) [`11890d1`](https://github.com/evloghq/evlog/commit/11890d17cdeb0e70ee2a5c21c0f1fe2a6c59d1d6) Thanks [@HugoRCD](https://github.com/HugoRCD)! - The Datadog drain now keeps each log under Datadog's 1 MB per-log limit. Above that limit Datadog truncates or drops the log and still answers `2xx`, so a large wide event could disappear without an error. A log above 1 MB is now sent without its largest wide-event fields, which are named in `evlogDroppedFields` on the log, and the drain warns in the console.
+
+- [#1253](https://github.com/evloghq/evlog/pull/1253) [`d8891df`](https://github.com/evloghq/evlog/commit/d8891dff2d52a2834d154b03e690475177348e1d) Thanks [@evlogai](https://github.com/apps/evlogai)! - The Datadog drain now writes `dd.span_id` as the decimal 64-bit value of a W3C span id, the form Datadog correlates logs on. Before, the 16-character hex span id was sent as is, so a log carrying a span id did not link to its trace. `dd.trace_id` is unchanged.
+
+- [#1260](https://github.com/evloghq/evlog/pull/1260) [`0f6c4cc`](https://github.com/evloghq/evlog/commit/0f6c4cc6eb0bda0fc6162592462680aaae38949e) Thanks [@HugoRCD](https://github.com/HugoRCD)! - HTTP drains no longer put the backend's response body in a delivery error. Some backends echo the credential they rejected, such as the OpenTelemetry Collector's `bearertokenauth` answering a wrong token with `401 ... Bearer <token>`, so the token was printed with the `[evlog/<name>] Failed to send events` error. Errors now read `OTLP API error: 401 Unauthorized`, with the status and status text only. To read the body while debugging, set `EVLOG_DRAIN_ERROR_BODY=1` in `process.env` (runtimes without `process`, such as browsers, always leave it out): every HTTP drain then appends its first 200 characters to the error, as before.
+
+- [#1296](https://github.com/evloghq/evlog/pull/1296) [`19dc172`](https://github.com/evloghq/evlog/commit/19dc172aa219c5fdcab43cb39437e449ebdeeec3) Thanks [@HugoRCD](https://github.com/HugoRCD)! - The geo enricher no longer reads `x-vercel-ip-country-region-code` into `geo.regionCode`. Vercel does not document that header. On Vercel, `geo.region` already holds the region code: the documented `x-vercel-ip-country-region` header is the region part of the ISO 3166-2 code, such as `CA`. `geo.regionCode` is now set only from a `cf-region-code` header your own middleware adds.
+
+- [#1254](https://github.com/evloghq/evlog/pull/1254) [`c59bf00`](https://github.com/evloghq/evlog/commit/c59bf003954395f904ee392b6a2cf8d05231c268) Thanks [@evlogai](https://github.com/apps/evlogai)! - In `mode: 'events'`, the PostHog drain now sends the session id as the `$session_id` property, so the event links to its session replay. The `sessionId` property is still sent as before.
+
+- [#1291](https://github.com/evloghq/evlog/pull/1291) [`b2e5f85`](https://github.com/evloghq/evlog/commit/b2e5f852b902a4aa786e0a01664d65d33c627505) Thanks [@HugoRCD](https://github.com/HugoRCD)! - The Sentry drain now flattens nested wide event fields into dotted log attributes, so `log.set({ cart: { items: 3, coupon: { code: 'WINTER' } } })` reaches Sentry as `cart.items` and `cart.coupon.code`, each searchable and groupable in Explore > Logs. Before, a nested object was sent as one JSON string attribute (`cart`), which Sentry can only match as text. Saved searches or dashboards that filtered on the JSON string need to move to the dotted attribute. Arrays are still sent as JSON strings.
+
 ## 2.39.0
 
 ### Minor Changes
